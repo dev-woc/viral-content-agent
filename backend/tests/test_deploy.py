@@ -71,6 +71,59 @@ def test_cron_200(tmp_path, monkeypatch):
     assert len(calls) == 1
 
 
+@pytest.fixture
+def fake_service(monkeypatch):
+    calls = []
+
+    async def fake(db, *a, **kw):
+        calls.append(db)
+        return ["r1"]
+
+    monkeypatch.setattr("app.services.reports.run_due_reports", fake)
+    return calls
+
+
+CRON = "/api/cron/run-due-reports"
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"Authorization": "Bearer nope"},
+        {"Authorization": "Basic s3"},
+        {"Authorization": "Bearer"},
+        {"Authorization": "Bearer "},
+    ],
+)
+def test_cron_401_variants(tmp_path, fake_service, headers):
+    r = make_client(tmp_path, "s3").get(CRON, headers=headers)
+    assert r.status_code == 401
+    assert fake_service == []
+
+
+@pytest.mark.parametrize("secret", ["s3\n", " s3 ", "s3"])
+def test_cron_secret_is_stripped(tmp_path, fake_service, secret):
+    r = make_client(tmp_path, secret).get(CRON, headers={"Authorization": "Bearer s3"})
+    assert r.status_code == 200
+    assert len(fake_service) == 1
+
+
+@pytest.mark.parametrize("header", ["bearer s3", "BEARER s3", "Bearer  s3 "])
+def test_cron_header_normalized(tmp_path, fake_service, header):
+    r = make_client(tmp_path, "s3").get(CRON, headers={"Authorization": header})
+    assert r.status_code == 200
+    assert r.json() == {"ran": ["r1"]}
+    assert len(fake_service) == 1
+
+
+@pytest.mark.parametrize("secret", [None, "  \n", ""])
+def test_cron_503_unset_or_blank_secret(tmp_path, fake_service, secret):
+    r = make_client(tmp_path, secret).get(CRON, headers={"Authorization": "Bearer s3"})
+    assert r.status_code == 503
+    assert fake_service == []
+
+
 def test_scheduler_off_on_vercel(monkeypatch):
     monkeypatch.delenv("SCHEDULER_ENABLED", raising=False)
     monkeypatch.setenv("VERCEL", "1")
