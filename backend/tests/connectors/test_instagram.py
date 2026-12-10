@@ -84,3 +84,12 @@ async def test_error_response_raises():
     respx.get(f"{GRAPH}/ig_hashtag_search").mock(return_value=httpx.Response(400, json={"error": {}}))
     with pytest.raises(httpx.HTTPStatusError):
         await _conn().search("fitness", "7d", 5)
+
+
+@respx.mock
+async def test_rate_limit_raises():
+    from app.connectors import ConnectorRateLimited
+
+    respx.get(f"{GRAPH}/ig_hashtag_search").mock(return_value=httpx.Response(429, headers={"retry-after": "5"}))
+    with pytest.raises(ConnectorRateLimited):
+        await _conn().search("fitness", "7d", 5)

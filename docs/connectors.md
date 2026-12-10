@@ -5,7 +5,10 @@ All connectors subclass `PlatformConnector`, return `RawClip`s, and are register
 `instagram`, `twitter` and `reddit` (plus the existing `youtube`/`tiktok` via their modules).
 Use `get_connector("reddit")` etc. Credentials come from env vars or `backend/.env`.
 
-On HTTP errors connectors let `httpx.HTTPStatusError` propagate (same as YouTube/TikTok).
+Settings live in `app/config.py` (`get_settings()`); see `backend/.env.example` for every variable.
+HTTP 429 raises `ConnectorRateLimited` (a `ConnectorUnavailable` subclass with `.retry_after` seconds when the
+API sends `Retry-After`). Other HTTP errors let `httpx.HTTPStatusError` propagate (same as YouTube/TikTok).
+The search graph records either as a per-platform error without failing the other platforms.
 Missing credentials raise `ConnectorUnavailable` (Instagram routes through a stubbed fallback,
 like TikTok's Apify fallback).
 
@@ -30,5 +33,9 @@ like TikTok's Apify fallback).
 - **Gaps:** app registration and API terms; ~100 req/min limit; no view counts.
 
 ## Integration notes
+- **Ranking gap:** `app/agent/graph.py` drops clips with `views <= 0`, and Instagram/Reddit usually report
+  no views, so those clips are fetched but filtered out before ranking until the ranker uses an engagement
+  fallback (outside the connectors' ownership).
+- Tests: `cd backend && python3 -m pytest tests/connectors tests/test_connectors_phase2.py` (HTTP mocked with respx).
 - `app/models/clip.py` `Platform` literal still lists only tiktok/youtube. `app.connectors.build_clip`
   works around it; extend the literal (and `app/config.py`/`main.py` if desired) and the workaround can go.
