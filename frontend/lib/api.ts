@@ -1,0 +1,124 @@
+export type Platform = "tiktok" | "youtube";
+export type Timeframe = "24h" | "7d" | "30d" | "90d";
+
+export interface RawClip {
+  platform: Platform;
+  id: string;
+  url: string;
+  author: string;
+  caption: string;
+  posted_at: string;
+  views: number;
+  likes: number;
+  comments: number;
+  shares: number | null;
+  saves: number | null;
+  thumbnail: string | null;
+}
+
+export interface ContentDNA {
+  clip_id: string;
+  source_url: string;
+  platform: Platform;
+  virality_score: number;
+  posted_at: string;
+  niche: string;
+  hook: {
+    type: string;
+    duration_seconds: number;
+    text_verbatim: string;
+    delivery: string;
+  };
+  format: {
+    type: string;
+    length_seconds: number;
+    pacing: string;
+    cut_frequency: string;
+    caption_style: string;
+  };
+  emotion: { primary: string; secondary: string | null; intensity: number };
+  structure: {
+    act_1_hook: string;
+    act_2_body: string;
+    act_3_close: string;
+    loop_factor: boolean;
+  };
+  cta: { type: string; placement: string; text_verbatim: string };
+  replication_notes: string;
+  pattern_tags: string[];
+}
+
+export interface SearchResult {
+  clip: RawClip;
+  dna: ContentDNA | null;
+  virality_score: number;
+}
+
+export interface SearchRequest {
+  query: string;
+  platforms: Platform[];
+  timeframe: Timeframe;
+  top_n?: number;
+}
+
+export interface SearchResponse {
+  results: SearchResult[];
+  errors: string[];
+}
+
+export interface SavedItem {
+  id: string;
+  clip: RawClip;
+  dna: ContentDNA;
+  platform: Platform;
+  niche: string;
+  score: number;
+  created_at: string;
+  note: string | null;
+}
+
+const BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? body);
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new Error(`${res.status}: ${detail}`);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export function search(body: SearchRequest): Promise<SearchResponse> {
+  return request<SearchResponse>("/api/search", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function saveToLibrary(result: SearchResult, note?: string): Promise<SavedItem> {
+  if (!result.dna) return Promise.reject(new Error("No ContentDNA to save for this clip"));
+  return request<SavedItem>("/api/library", {
+    method: "POST",
+    body: JSON.stringify({
+      clip: result.clip,
+      dna: result.dna,
+      virality_score: result.virality_score,
+      note: note ?? null,
+    }),
+  });
+}
+
+export function listLibrary(): Promise<SavedItem[]> {
+  return request<SavedItem[]>("/api/library");
+}
+
+export function deleteFromLibrary(id: string): Promise<void> {
+  return request<void>(`/api/library/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
