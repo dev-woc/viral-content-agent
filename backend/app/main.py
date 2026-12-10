@@ -6,9 +6,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import app.connectors.tiktok  # noqa: F401  (registers connector)
 import app.connectors.youtube  # noqa: F401  (registers connector)
+import app.models.report  # noqa: F401  (registers report tables on Base)
+from app.api.reports import router as reports_router
 from app.api.routes import router
 from app.config import Settings, get_settings
 from app.db import Database
+from app.services.scheduler import start_scheduler, stop_scheduler
 
 
 def create_app(settings: Settings | None = None, graph: Any | None = None) -> FastAPI:
@@ -17,7 +20,9 @@ def create_app(settings: Settings | None = None, graph: Any | None = None) -> Fa
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         await app.state.db.init()
+        app.state.scheduler = start_scheduler(app.state.db)
         yield
+        stop_scheduler(app.state.scheduler)
         await app.state.db.close()
 
     app = FastAPI(title="Viral Content Agent", lifespan=lifespan)
@@ -35,6 +40,7 @@ def create_app(settings: Settings | None = None, graph: Any | None = None) -> Fa
         return {"status": "ok"}
 
     app.include_router(router)
+    app.include_router(reports_router)
     return app
 
 
