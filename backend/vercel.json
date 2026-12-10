@@ -1,4 +1,3 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
   "crons": [{ "path": "/api/cron/run-due-reports", "schedule": "0 6 * * *" }]
 }
