@@ -290,7 +290,7 @@ Platform
 - [ ] Email digest delivery
 - [ ] Pattern aggregator: cross-clip tag detection
 - [ ] Library search + filter by element fields
-- [ ] PDF export for reports
+- [x] PDF export for reports (implemented: `GET /api/reports/{id}/pdf` and `GET /api/library/pdf`, pure-Python fpdf2)
 
 **Exit criteria**: User can configure a weekly digest for any niche across all 5 platforms.
 

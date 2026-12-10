@@ -87,3 +87,14 @@ async def test_search_error_raises():
     respx.get(f"{API}/search").mock(return_value=httpx.Response(500))
     with pytest.raises(httpx.HTTPStatusError):
         await _conn().search("q", "7d", 5)
+
+
+@respx.mock
+async def test_rate_limit_raises():
+    from app.connectors import ConnectorRateLimited
+
+    _token()
+    respx.get(f"{API}/search").mock(return_value=httpx.Response(429, json={}))
+    with pytest.raises(ConnectorRateLimited) as e:
+        await _conn().search("q", "7d", 5)
+    assert e.value.retry_after is None

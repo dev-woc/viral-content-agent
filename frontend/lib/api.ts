@@ -66,6 +66,8 @@ export interface PatternStat {
   count: number;
   /** Share of analysed clips (0..1) carrying the tag. Optional; derived from count when absent. */
   frequency?: number;
+  /** Mean virality score (0..1) of the clips carrying the tag; null/absent when unscored. */
+  avg_virality?: number | null;
 }
 
 export interface SearchResponse {
@@ -138,8 +140,18 @@ export function saveToLibrary(result: SearchResult, note?: string): Promise<Save
   });
 }
 
-export function listLibrary(): Promise<SavedItem[]> {
-  return request<SavedItem[]>("/api/library");
+export interface LibraryResponse {
+  items: SavedItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  patterns?: PatternStat[];
+}
+
+/** First page of the library (server default page size). Use `searchLibrary` in lib/api/phase2 for filters. */
+export async function listLibrary(): Promise<SavedItem[]> {
+  const data = await request<LibraryResponse | SavedItem[]>("/api/library");
+  return Array.isArray(data) ? data : data.items; // Phase 1 backends returned a bare array
 }
 
 export function deleteFromLibrary(id: string): Promise<void> {

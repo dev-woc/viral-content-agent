@@ -9,6 +9,7 @@ from app.extraction.extractor import ContentDNAExtractor
 from app.models.clip import RawClip
 from app.models.content_dna import ContentDNA
 from app.scoring.virality import rank as rank_clips
+from app.services.patterns import aggregate_patterns
 
 EXTRACT_CONCURRENCY = 4
 
@@ -21,6 +22,7 @@ class SearchState(TypedDict, total=False):
     clips: list[RawClip]
     ranked: list[tuple[RawClip, float]]
     dnas: dict[str, ContentDNA]  # keyed by "{platform}:{clip_id}"
+    patterns: list[dict]  # cross-clip pattern_tags aggregation over the extracted DNAs
     errors: Annotated[list[str], operator.add]
 
 
@@ -33,7 +35,7 @@ def build_graph(
     connector_factory: Callable[[str], PlatformConnector] = get_connector,
     concurrency: int = EXTRACT_CONCURRENCY,
 ):
-    """Build the compiled search graph: START -> fetch -> rank -> extract -> END."""
+    """Build the compiled search graph: START -> fetch -> rank -> extract -> patterns -> END."""
 
     async def fetch(state: SearchState) -> dict:
         top_n = state.get("top_n", 10)
@@ -82,6 +84,9 @@ def build_graph(
                 dnas[dna_key(clip)] = res
         return {"dnas": dnas, "errors": errors}
 
+    async def patterns(state: SearchState) -> dict:
+        return {"patterns": aggregate_patterns(state.get("dnas", {}).values())}
+
     g = StateGraph(SearchState)
     g.add_node("fetch", fetch)
     g.add_node("rank", rank)
@@ -89,5 +94,7 @@ def build_graph(
     g.add_edge(START, "fetch")
     g.add_edge("fetch", "rank")
     g.add_edge("rank", "extract")
-    g.add_edge("extract", END)
+    g.add_node("patterns", patterns)
+    g.add_edge("extract", "patterns")
+    g.add_edge("patterns", END)
     return g.compile()

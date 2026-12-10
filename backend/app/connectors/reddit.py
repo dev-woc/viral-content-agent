@@ -2,13 +2,14 @@ from datetime import datetime, timezone
 
 import httpx
 
-from app.connectors import ConnectorSettings, build_clip, csv_list
+from app.connectors import build_clip, check_response, csv_list
 from app.connectors.base import (
     ConnectorUnavailable,
     PlatformConnector,
     register_connector,
     timeframe_delta,
 )
+from app.config import get_settings
 from app.models.clip import RawClip
 
 TOKEN_URL = "https://www.reddit.com/api/v1/access_token"
@@ -32,7 +33,7 @@ class RedditConnector(PlatformConnector):
         client: httpx.AsyncClient | None = None,
         subreddits: list[str] | None = None,
     ):
-        s = ConnectorSettings()
+        s = get_settings()
         self.client_id = client_id if client_id is not None else s.reddit_client_id
         self.client_secret = client_secret if client_secret is not None else s.reddit_client_secret
         self.user_agent = user_agent if user_agent is not None else s.reddit_user_agent
@@ -60,7 +61,7 @@ class RedditConnector(PlatformConnector):
                 auth=(self.client_id, self.client_secret),
                 headers={"User-Agent": self.user_agent},
             )
-            r.raise_for_status()
+            check_response(r, "reddit")
             token = r.json()["access_token"]
             headers = {"Authorization": f"Bearer {token}", "User-Agent": self.user_agent}
             urls = [f"{API}/r/{sub}/search" for sub in self.subreddits] or [f"{API}/search"]
@@ -68,7 +69,7 @@ class RedditConnector(PlatformConnector):
             for url in urls:
                 p = dict(params, restrict_sr=1) if url != f"{API}/search" else params
                 r = await client.get(url, params=p, headers=headers)
-                r.raise_for_status()
+                check_response(r, "reddit")
                 posts += [c.get("data", {}) for c in r.json().get("data", {}).get("children", [])]
         finally:
             if self._client is None:
