@@ -106,7 +106,7 @@ async def test_build_payload_mocked(monkeypatch):
     assert [t["rank"] for t in payload["top_clips"]] == list(range(1, 7))
     assert payload["top_clips"][0]["dna"]["hook"]["type"]
     assert payload["patterns"] == PATTERNS_A
-    assert "Weekly" in payload["exec_summary"] and "6 clips" not in payload["exec_summary"]
+    assert "Weekly" in payload["exec_summary"] and "analysed the top 6 clips" in payload["exec_summary"]
     assert payload["errors"] == []
 
 
