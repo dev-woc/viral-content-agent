@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { listLibrary } from "@/lib/api";
 import { parseLibraryParams, serializeLibraryParams, toggleTag } from "@/lib/libraryUrl";
 import LibraryView from "./LibraryView";
 
@@ -160,5 +161,51 @@ describe("LibraryView", () => {
     );
     render(<LibraryView search="" onNavigate={vi.fn()} />);
     expect((await screen.findByRole("alert")).textContent).toContain("kaput");
+  });
+
+  it("renders a select per facet field and writes the choice to the URL", async () => {
+    const onNavigate = vi.fn();
+    const user = userEvent.setup();
+    render(<LibraryView search="q=x" onNavigate={onNavigate} />);
+    const hook = await screen.findByLabelText("Filter hook.type");
+    expect(screen.getByLabelText("Filter emotion.primary")).toBeTruthy();
+    await user.selectOptions(hook, "bold_claim");
+    expect(onNavigate).toHaveBeenLastCalledWith("q=x&dna.hook.type=bold_claim");
+  });
+
+  it("preselects a field filter from the URL and clears it with Any", async () => {
+    const onNavigate = vi.fn();
+    const user = userEvent.setup();
+    render(<LibraryView search="dna.hook.type=question&dna.emotion.primary=awe" onNavigate={onNavigate} />);
+    const hook = (await screen.findByLabelText("Filter hook.type")) as HTMLSelectElement;
+    expect(hook.value).toBe("question");
+    await user.selectOptions(hook, "");
+    expect(onNavigate).toHaveBeenLastCalledWith("dna.emotion.primary=awe");
+  });
+
+  it("keeps a URL value that has no facet selectable", async () => {
+    render(<LibraryView search="dna.hook.type=before_after" onNavigate={vi.fn()} />);
+    const hook = (await screen.findByLabelText("Filter hook.type")) as HTMLSelectElement;
+    expect(hook.value).toBe("before_after");
+  });
+
+  it("shows the backend 422 message for a bad filter", async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      new URL(url).pathname.endsWith("fields")
+        ? json({ fields: [] })
+        : new Response(JSON.stringify({ detail: [{ loc: ["query", "dna.hook.type"], msg: "Invalid value" }] }), { status: 422 }),
+    );
+    render(<LibraryView search="dna.hook.type=zzz" onNavigate={vi.fn()} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Invalid value");
+  });
+});
+
+describe("listLibrary", () => {
+  it("unwraps the paginated envelope and still accepts a bare array", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ items: [item("1")], total: 1, page: 1, page_size: 20 })));
+    expect((await listLibrary()).map((i) => i.id)).toEqual(["1"]);
+    vi.stubGlobal("fetch", vi.fn(async () => json([item("2")])));
+    expect((await listLibrary()).map((i) => i.id)).toEqual(["2"]);
+    vi.unstubAllGlobals();
   });
 });
