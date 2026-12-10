@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import ContentDNACard from "@/components/ContentDNACard";
 import PatternDeltaPanel from "@/components/PatternDeltaPanel";
 import PatternPanel from "@/components/PatternPanel";
-import { getLatestReportRun, getReport, reportPdfUrl, type ReportConfig, type ReportRun } from "@/lib/api/phase2";
+import { getLatestReportRun, getReport, runReportNow, type ReportConfig, type ReportRun } from "@/lib/api/phase2";
 
 export default function ReportDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -15,6 +15,19 @@ export default function ReportDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [running, setRunning] = useState(false);
+
+  const runNow = async () => {
+    setRunning(true);
+    setError(null);
+    try {
+      setRun(await runReportNow(id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRunning(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -45,9 +58,13 @@ export default function ReportDetailPage() {
       </Link>
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">{report?.name ?? "Report"}</h1>
-        <a href={reportPdfUrl(id)} className="rounded border px-3 py-1 text-sm text-blue-700">
-          Download PDF
-        </a>
+        <button
+          onClick={runNow}
+          disabled={running}
+          className="rounded border px-3 py-1 text-sm text-blue-700 disabled:opacity-50"
+        >
+          {running ? "Running…" : "Run now"}
+        </button>
       </div>
       {loading && <p className="text-sm text-gray-600">Loading…</p>}
       {error && (
@@ -55,13 +72,11 @@ export default function ReportDetailPage() {
           {error}
         </div>
       )}
-      {run && run.status === "failed" && (
+      {!loading && !error && !run && <p className="text-sm text-gray-600">This report has not run yet.</p>}
+      {run && run.status === "error" && (
         <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
           Latest run failed{run.error ? `: ${run.error}` : "."}
         </div>
-      )}
-      {run && !payload && run.status !== "failed" && (
-        <p className="text-sm text-gray-600">Latest run is {run.status}; no data yet.</p>
       )}
       {payload && (
         <>
@@ -69,7 +84,8 @@ export default function ReportDetailPage() {
             <h2 className="mb-1 text-sm font-semibold">Executive summary</h2>
             <p className="whitespace-pre-line text-sm">{payload.executive_summary}</p>
             <p className="mt-2 text-xs text-gray-500">
-              Generated {new Date(run!.created_at).toLocaleString()}
+              Generated {new Date(run!.created_at).toLocaleString()} · email {run!.delivery_status}
+              {run!.delivery_error ? ` (${run!.delivery_error})` : ""}
             </p>
           </section>
 

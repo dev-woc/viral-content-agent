@@ -7,7 +7,6 @@ import {
   createReport,
   deleteReport,
   listReports,
-  reportPdfUrl,
   runReportNow,
   type ReportConfig,
 } from "@/lib/api/phase2";
@@ -40,7 +39,7 @@ export default function ReportsPage() {
     setNotice(null);
     try {
       await runReportNow(r.id);
-      setNotice(`Run started for “${r.name}”.`);
+      setNotice(`Run finished for “${r.name}”.`);
       await load();
     } catch (e) {
       setError(errMsg(e));
@@ -109,7 +108,7 @@ export default function ReportsPage() {
                     <div>
                       Next run: {r.next_run_at ? new Date(r.next_run_at).toLocaleString() : "—"}
                     </div>
-                    <div>Recipients: {r.recipients.length ? r.recipients.join(", ") : "—"}</div>
+                    <div>Recipients: {r.delivery.email.length ? r.delivery.email.join(", ") : "—"}</div>
                   </dl>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -123,9 +122,6 @@ export default function ReportsPage() {
                   <Link href={`/reports/${r.id}`} className="text-blue-700 hover:underline">
                     View latest
                   </Link>
-                  <a href={reportPdfUrl(r.id)} className="text-blue-700 hover:underline">
-                    Download PDF
-                  </a>
                   <button
                     disabled={busy === r.id}
                     onClick={() => remove(r)}
