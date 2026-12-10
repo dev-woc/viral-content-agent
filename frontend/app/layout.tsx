@@ -17,6 +17,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="text-sm text-blue-700 hover:underline">
               Search
             </Link>
+            <Link href="/reports" className="text-sm text-blue-700 hover:underline">
+              Reports
+            </Link>
             <Link href="/library" className="text-sm text-blue-700 hover:underline">
               Library
             </Link>

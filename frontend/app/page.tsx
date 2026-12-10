@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PatternPanel from "@/components/PatternPanel";
 import ResultsList from "@/components/ResultsList";
 import SearchForm from "@/components/SearchForm";
 import { search, type SearchRequest, type SearchResponse } from "@/lib/api";
@@ -41,6 +42,13 @@ export default function Home() {
             ))}
           </ul>
         </div>
+      )}
+      {data && (
+        <PatternPanel
+          patterns={data.patterns}
+          title="Patterns across results"
+          totalClips={data.results.length}
+        />
       )}
       {data && <ResultsList results={data.results} />}
     </div>

@@ -1,0 +1,132 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import ContentDNACard from "@/components/ContentDNACard";
+import PatternDeltaPanel from "@/components/PatternDeltaPanel";
+import PatternPanel from "@/components/PatternPanel";
+import { getLatestReportRun, getReport, reportPdfUrl, type ReportConfig, type ReportRun } from "@/lib/api/phase2";
+
+export default function ReportDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [report, setReport] = useState<ReportConfig | null>(null);
+  const [run, setRun] = useState<ReportRun | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [r, l] = await Promise.all([getReport(id), getLatestReportRun(id)]);
+        if (!cancelled) {
+          setReport(r);
+          setRun(l);
+        }
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const payload = run?.payload ?? null;
+
+  return (
+    <div className="space-y-4">
+      <Link href="/reports" className="text-sm text-blue-700 hover:underline">
+        ← All reports
+      </Link>
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">{report?.name ?? "Report"}</h1>
+        <a href={reportPdfUrl(id)} className="rounded border px-3 py-1 text-sm text-blue-700">
+          Download PDF
+        </a>
+      </div>
+      {loading && <p className="text-sm text-gray-600">Loading…</p>}
+      {error && (
+        <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          {error}
+        </div>
+      )}
+      {run && run.status === "failed" && (
+        <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          Latest run failed{run.error ? `: ${run.error}` : "."}
+        </div>
+      )}
+      {run && !payload && run.status !== "failed" && (
+        <p className="text-sm text-gray-600">Latest run is {run.status}; no data yet.</p>
+      )}
+      {payload && (
+        <>
+          <section className="rounded-lg border bg-white p-4">
+            <h2 className="mb-1 text-sm font-semibold">Executive summary</h2>
+            <p className="whitespace-pre-line text-sm">{payload.executive_summary}</p>
+            <p className="mt-2 text-xs text-gray-500">
+              Generated {new Date(run!.created_at).toLocaleString()}
+            </p>
+          </section>
+
+          <section className="rounded-lg border bg-white p-4">
+            <h2 className="mb-2 text-sm font-semibold">Top clips</h2>
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase text-gray-500">
+                <tr>
+                  <th className="py-1">#</th>
+                  <th>Clip</th>
+                  <th>Platform</th>
+                  <th>Views</th>
+                  <th>Score</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {payload.top_clips.map((c, i) => {
+                  const key = `${c.clip.platform}:${c.clip.id}`;
+                  return (
+                    <tr key={key} className="border-t align-top">
+                      <td className="py-1 pr-2">{i + 1}</td>
+                      <td className="pr-2">
+                        <a href={c.clip.url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">
+                          {c.clip.caption || c.clip.url}
+                        </a>
+                        {open[key] && c.dna && <ContentDNACard dna={c.dna} />}
+                      </td>
+                      <td className="pr-2">{c.clip.platform}</td>
+                      <td className="pr-2">{c.clip.views.toLocaleString()}</td>
+                      <td className="pr-2">{(c.virality_score * 100).toFixed(0)}</td>
+                      <td>
+                        {c.dna && (
+                          <button
+                            aria-expanded={!!open[key]}
+                            onClick={() => setOpen((o) => ({ ...o, [key]: !o[key] }))}
+                            className="text-xs text-blue-700 hover:underline"
+                          >
+                            {open[key] ? "Hide DNA" : "Show DNA"}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+
+          <PatternPanel
+            patterns={payload.patterns}
+            title="Pattern frequency"
+            totalClips={payload.top_clips.length}
+          />
+          <PatternDeltaPanel delta={payload.pattern_delta} />
+        </>
+      )}
+    </div>
+  );
+}
