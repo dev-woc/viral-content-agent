@@ -67,6 +67,18 @@ async def test_missing_token():
 
 @respx.mock
 async def test_error_response_raises():
-    respx.get(f"{API}/tweets/search/recent").mock(return_value=httpx.Response(429, json={}))
+    respx.get(f"{API}/tweets/search/recent").mock(return_value=httpx.Response(403, json={}))
     with pytest.raises(httpx.HTTPStatusError):
         await TwitterConnector(bearer_token="tok", timeline_user_ids=[]).search("gym", "7d", 5)
+
+
+@respx.mock
+async def test_rate_limit_raises_with_retry_after():
+    from app.connectors import ConnectorRateLimited
+
+    respx.get(f"{API}/tweets/search/recent").mock(
+        return_value=httpx.Response(429, headers={"retry-after": "30"}, json={})
+    )
+    with pytest.raises(ConnectorRateLimited) as e:
+        await TwitterConnector(bearer_token="tok", timeline_user_ids=[]).search("gym", "7d", 5)
+    assert e.value.retry_after == 30 and isinstance(e.value, ConnectorUnavailable)

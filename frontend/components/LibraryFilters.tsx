@@ -23,6 +23,14 @@ export default function LibraryFilters({
   const facets = fields.find((f) => f.name === field)?.facets ?? [];
   const dna = query.dna ?? {};
 
+  const facetFields = fields.filter((f) => f.facets.length > 0);
+  const setDnaFilter = (name: string, v: string) => {
+    const next = { ...dna };
+    if (v) next[name] = v;
+    else delete next[name];
+    onChange({ dna: next });
+  };
+
   const addDna = () => {
     if (!field || !value.trim()) return;
     onChange({ dna: { ...dna, [field]: value.trim() } });
@@ -94,8 +102,37 @@ export default function LibraryFilters({
         </div>
       </div>
 
+      {facetFields.length > 0 && (
+        <div className="flex flex-wrap gap-3" role="group" aria-label="Field filters">
+          {facetFields.map((f) => {
+            const current = dna[f.name] ?? "";
+            const known = f.facets.some((x) => x.value === current);
+            return (
+              <label key={f.name} className="text-xs font-medium">
+                <span className="mb-1 block">{f.name}</span>
+                <select
+                  aria-label={`Filter ${f.name}`}
+                  value={current}
+                  onChange={(e) => setDnaFilter(f.name, e.target.value)}
+                  className="rounded border px-2 py-1 text-sm font-normal"
+                >
+                  <option value="">Any</option>
+                  {/* keep a value that came from the URL selectable even if it has no facet */}
+                  {current && !known && <option value={current}>{current}</option>}
+                  {f.facets.map((x) => (
+                    <option key={x.value} value={x.value}>
+                      {x.value} ({x.count})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+      )}
+
       <fieldset className="space-y-2">
-        <legend className="text-xs font-medium">ContentDNA filters</legend>
+        <legend className="text-xs font-medium">Custom ContentDNA filter (any field, e.g. hook.duration_seconds &lt;= 3)</legend>
         <div className="flex flex-wrap items-end gap-2">
           <select
             aria-label="DNA field"

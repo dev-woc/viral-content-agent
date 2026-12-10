@@ -2,13 +2,14 @@ from datetime import datetime, timezone
 
 import httpx
 
-from app.connectors import ConnectorSettings, build_clip, csv_list
+from app.connectors import build_clip, check_response, csv_list
 from app.connectors.base import (
     ConnectorUnavailable,
     PlatformConnector,
     register_connector,
     timeframe_delta,
 )
+from app.config import get_settings
 from app.models.clip import RawClip
 
 GRAPH = "https://graph.facebook.com/v21.0"
@@ -49,7 +50,7 @@ class InstagramConnector(PlatformConnector):
         fallback: PlatformConnector | None = None,
         discovery_usernames: list[str] | None = None,
     ):
-        s = ConnectorSettings()
+        s = get_settings()
         self.access_token = access_token if access_token is not None else s.instagram_access_token
         self.user_id = user_id if user_id is not None else s.instagram_user_id
         self.discovery_usernames = (
@@ -104,7 +105,7 @@ class InstagramConnector(PlatformConnector):
 
     async def _get(self, client: httpx.AsyncClient, path: str, params: dict) -> dict:
         r = await client.get(f"{GRAPH}/{path}", params={**params, "access_token": self.access_token})
-        r.raise_for_status()
+        check_response(r, "instagram")
         return r.json()
 
     async def _hashtag_media(self, client: httpx.AsyncClient, query: str, limit: int) -> list[dict]:

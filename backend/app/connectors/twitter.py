@@ -2,13 +2,14 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from app.connectors import ConnectorSettings, build_clip, csv_list
+from app.connectors import build_clip, check_response, csv_list
 from app.connectors.base import (
     ConnectorUnavailable,
     PlatformConnector,
     register_connector,
     timeframe_delta,
 )
+from app.config import get_settings
 from app.models.clip import RawClip
 
 API = "https://api.twitter.com/2"
@@ -33,7 +34,7 @@ class TwitterConnector(PlatformConnector):
         client: httpx.AsyncClient | None = None,
         timeline_user_ids: list[str] | None = None,
     ):
-        s = ConnectorSettings()
+        s = get_settings()
         self.bearer_token = bearer_token if bearer_token is not None else s.twitter_bearer_token
         self.timeline_user_ids = (
             timeline_user_ids if timeline_user_ids is not None else csv_list(s.twitter_timeline_user_ids)
@@ -82,7 +83,7 @@ class TwitterConnector(PlatformConnector):
             params={**PARAMS, **params},
             headers={"Authorization": f"Bearer {self.bearer_token}"},
         )
-        r.raise_for_status()
+        check_response(r, "twitter")
         return r.json()
 
 

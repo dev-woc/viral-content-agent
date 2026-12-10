@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import app.connectors.tiktok  # noqa: F401  (registers connector)
 import app.connectors.youtube  # noqa: F401  (registers connector)
 import app.models.report  # noqa: F401  (registers report tables on Base)
+from app.api.exports import router as exports_router
 from app.api.reports import router as reports_router
 from app.api.routes import router
 from app.config import Settings, get_settings
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None, graph: Any | None = None) -> Fa
     async def health() -> dict:
         return {"status": "ok"}
 
+    app.include_router(exports_router)  # before `router` so /api/library/pdf is matched first
     app.include_router(router)
     app.include_router(reports_router)
     return app

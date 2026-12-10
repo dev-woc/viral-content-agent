@@ -23,8 +23,8 @@ export function validateReport(v: ReportCreate): Record<string, string> {
   if (v.keywords.length === 0 && v.accounts.length === 0)
     e.keywords = "Add at least one keyword or account";
   if (v.platforms.length === 0) e.platforms = "Select at least one platform";
-  const bad = v.recipients.find((r) => !isEmail(r));
-  if (bad) e.recipients = `Invalid email: ${bad}`;
+  const bad = v.delivery.email.find((r) => !isEmail(r));
+  if (bad) e.delivery = `Invalid email: ${bad}`;
   return e;
 }
 
@@ -35,7 +35,7 @@ const INITIAL: ReportCreate = {
   accounts: [],
   platforms: ["tiktok", "instagram", "youtube", "twitter", "reddit"],
   frequency: "weekly",
-  recipients: [],
+  delivery: { email: [] },
 };
 
 export default function ReportForm({
@@ -160,13 +160,13 @@ export default function ReportForm({
         </select>
       </div>
       <TagInput
-        id="recipients"
+        id="delivery"
         label="Delivery emails"
-        values={v.recipients}
-        onChange={(x) => set("recipients", x)}
+        values={v.delivery.email}
+        onChange={(x) => set("delivery", { email: x })}
         placeholder="name@example.com, then Enter"
         validate={(x) => (isEmail(x) ? null : `Invalid email: ${x}`)}
-        error={fieldError("recipients")}
+        error={fieldError("delivery")}
       />
       <button
         type="submit"

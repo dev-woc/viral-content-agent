@@ -18,7 +18,7 @@ describe("validateReport / isEmail", () => {
       accounts: [],
       platforms: [],
       frequency: "weekly",
-      recipients: [],
+      delivery: { email: [] },
     });
     expect(Object.keys(e).sort()).toEqual(["keywords", "name", "niche", "platforms"]);
   });
@@ -79,7 +79,7 @@ describe("ReportForm", () => {
       accounts: ["@coach"],
       platforms: ["tiktok", "instagram", "youtube", "twitter"],
       frequency: "daily",
-      recipients: ["me@example.com"],
+      delivery: { email: ["me@example.com"] },
     });
   });
 

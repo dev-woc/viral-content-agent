@@ -9,7 +9,7 @@ import {
   libraryPdfUrl,
   listReports,
   parseValidationError,
-  reportPdfUrl,
+  normalizePayload,
   runReportNow,
   searchLibrary,
   type ReportCreate,
@@ -74,7 +74,7 @@ describe("reports client", () => {
       accounts: [],
       platforms: ["tiktok"],
       frequency: "weekly",
-      recipients: ["a@b.co"],
+      delivery: { email: ["a@b.co"] },
     };
     fetchMock.mockResolvedValue(json({ id: "r1", ...body }, 201));
     await createReport(body);
@@ -84,20 +84,45 @@ describe("reports client", () => {
     expect(JSON.parse(init.body as string)).toEqual(body);
   });
 
-  it("run-now, latest and delete hit the right routes", async () => {
-    fetchMock.mockImplementation(async () => json({ id: "run1" }));
-    await runReportNow("a/b");
+  it("run-now and delete hit the right routes", async () => {
+    fetchMock.mockImplementation(async () =>
+      json({ id: "run1", report_id: "a/b", status: "ok", delivery_status: "skipped", delivery_error: null, created_at: "t", payload: null }),
+    );
+    const run = await runReportNow("a/b");
+    expect(run.id).toBe("run1");
     expect(lastCall().url).toMatch(/\/api\/reports\/a%2Fb\/run$/);
     expect(lastCall().init.method).toBe("POST");
-    await getLatestReportRun("r1");
-    expect(lastCall().url).toMatch(/\/api\/reports\/r1\/latest$/);
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     await expect(deleteReport("r1")).resolves.toBeUndefined();
     expect(lastCall().init.method).toBe("DELETE");
   });
 
-  it("builds PDF urls", () => {
-    expect(reportPdfUrl("r1")).toMatch(/\/api\/reports\/r1\/pdf$/);
+  it("latest run lists runs then fetches the newest with its payload", async () => {
+    const run = { report_id: "r1", status: "ok", delivery_status: "sent", delivery_error: null, created_at: "t" };
+    fetchMock
+      .mockResolvedValueOnce(json([{ id: "new", ...run }, { id: "old", ...run }]))
+      .mockResolvedValueOnce(json({ id: "new", ...run, payload: { exec_summary: "S", top_clips: [] } }));
+    const latest = await getLatestReportRun("r1");
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/reports\/r1\/runs$/);
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/api\/reports\/r1\/runs\/new$/);
+    expect(latest?.payload?.executive_summary).toBe("S");
+  });
+
+  it("latest run is null when the report never ran", async () => {
+    fetchMock.mockResolvedValue(json([]));
+    expect(await getLatestReportRun("r1")).toBeNull();
+  });
+
+  it("an errored run exposes the build error and no payload", async () => {
+    fetchMock.mockResolvedValue(
+      json({ id: "x", report_id: "r", status: "error", delivery_status: "skipped", delivery_error: null, created_at: "t", payload: { error: "boom" } }, 201),
+    );
+    const run = await runReportNow("r");
+    expect(run.payload).toBeNull();
+    expect(run.error).toBe("boom");
+  });
+
+  it("builds library PDF urls", () => {
     expect(libraryPdfUrl(["a", "b"])).toMatch(/\/api\/library\/pdf\?ids=a%2Cb$/);
   });
 
@@ -143,5 +168,36 @@ describe("library client", () => {
     fetchMock.mockResolvedValueOnce(json(fields));
     expect(await getLibraryFields()).toEqual(fields);
     expect(lastCall().url).toMatch(/\/api\/library\/fields$/);
+  });
+});
+
+describe("normalizePayload", () => {
+  it("returns null without an exec_summary (e.g. errored run)", () => {
+    expect(normalizePayload(null)).toBeNull();
+    expect(normalizePayload({ error: "x" })).toBeNull();
+  });
+
+  it("maps backend payload to UI shapes", () => {
+    const p = normalizePayload({
+      exec_summary: "Summary",
+      generated_at: "2026-01-01",
+      top_clips: [{ rank: 1, clip: { id: "c" }, virality_score: 0.9, dna: null }],
+      patterns: [{ pattern: "question hook", count: 3 }, { tag: "loop", count: 1, frequency: 0.25 }],
+      pattern_delta: {
+        new: [{ pattern: "n", count: 2 }],
+        dropped: [{ pattern: "d", count: 1 }],
+        rising: [{ pattern: "r", count: 6, previous: 4, change: 2 }],
+        falling: [{ pattern: "f", count: 1, previous: 4, change: -3 }],
+      },
+      errors: ["e"],
+    })!;
+    expect(p.executive_summary).toBe("Summary");
+    expect(p.top_clips).toHaveLength(1);
+    expect(p.patterns).toEqual([{ tag: "question hook", count: 3 }, { tag: "loop", count: 1, frequency: 0.25 }]);
+    expect(p.pattern_delta.new.map((x) => x.tag)).toEqual(["n"]);
+    expect(p.pattern_delta.rising[0]).toEqual({ tag: "r", current: 6, previous: 4, change: 0.5 });
+    expect(p.pattern_delta.fading.map((x) => x.tag)).toEqual(["f", "d"]);
+    expect(p.pattern_delta.fading[0].change).toBe(-0.75);
+    expect(p.errors).toEqual(["e"]);
   });
 });

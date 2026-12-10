@@ -34,6 +34,16 @@ npm ci
 npm run dev                  # http://localhost:3000
 ```
 
+## Phase 2 status: PDF export
+
+PDF export is implemented with `fpdf2` (pure Python, no system dependencies):
+
+- `GET /api/reports/{id}/pdf` renders the latest successful run (404 for an unknown report; a report with no runs yet still yields a valid PDF).
+- `GET /api/library/pdf` exports saved clips; `ids=a,b` selects items, and `q`, `platform`, `min_score`, `tags`, `dna.<path>=<value>` filter the collection. An empty result is still a valid PDF.
+- Frontend: `components/ExportButton.tsx` (loading and error states) and `lib/api/exports.ts` (`exportUrl`).
+
+Other Phase 2 items are tracked in `docs/PRD.md`.
+
 ## TODO(apify): TikTok fallback
 
 TikTok Research API access needs approval (PRD §12 Q2). Until `TIKTOK_RESEARCH_TOKEN` is set, the TikTok connector falls back to a stub (`ApifyTikTokFallback` in `backend/app/connectors/tiktok.py`) that raises a clear "unavailable" error, which is reported in `errors[]`. **TODO(apify):** implement the fallback using an Apify TikTok scraper actor and `APIFY_TOKEN`.

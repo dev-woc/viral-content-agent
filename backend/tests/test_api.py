@@ -53,8 +53,26 @@ def test_library_crud(client):
     payload = {"clip": clip, "dna": dna_payload(), "virality_score": 0.8}
     assert client.post("/api/library", json=payload).status_code == 201
     assert client.post("/api/library", json=payload).status_code == 200  # idempotent
-    items = client.get("/api/library").json()
+    page = client.get("/api/library").json()
+    assert page["total"] == 1 and page["page"] == 1
+    items = page["items"]
     assert len(items) == 1 and items[0]["clip"]["id"] == "t9" and items[0]["platform"] == "tiktok"
     assert client.delete(f"/api/library/{items[0]['id']}").status_code == 204
-    assert client.get("/api/library").json() == []
+    assert client.get("/api/library").json()["items"] == []
     assert client.delete("/api/library/nope").status_code == 404
+
+
+def test_search_includes_patterns(client):
+    body = client.post(
+        "/api/search", json={"query": "fitness", "platforms": ["tiktok"], "timeframe": "7d", "top_n": 3}
+    ).json()
+    assert body["patterns"]
+    p = body["patterns"][0]
+    assert {"tag", "count", "frequency"} <= p.keys()
+    assert p["count"] == 3 and p["frequency"] == 1.0
+    assert p["tag"] == p["tag"].lower().strip()
+
+
+def test_search_patterns_empty_without_results(client):
+    body = client.post("/api/search", json={"query": "x", "platforms": ["youtube"], "timeframe": "7d"}).json()
+    assert body["results"] == [] and body["patterns"] == []

@@ -1,30 +1,31 @@
 """Platform connectors. Importing this package registers every connector."""
+import httpx
 from pydantic import ValidationError
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.connectors.base import ConnectorUnavailable
 from app.models.clip import RawClip
 
 
-class ConnectorSettings(BaseSettings):
-    """Credentials for the Instagram/Twitter/Reddit connectors (env vars or .env).
+class ConnectorRateLimited(ConnectorUnavailable):
+    """The platform answered HTTP 429; ``retry_after`` is seconds if the API said so."""
 
-    TODO: fold into app.config.Settings once that file is open for edits.
-    """
+    def __init__(self, platform: str, retry_after: float | None = None):
+        self.retry_after = retry_after
+        hint = f" (retry after {retry_after:g}s)" if retry_after is not None else ""
+        super().__init__(f"{platform} rate limit hit{hint}")
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    instagram_access_token: str | None = None
-    instagram_user_id: str | None = None
-    # Optional comma-separated usernames for business discovery.
-    instagram_discovery_usernames: str | None = None
-    twitter_bearer_token: str | None = None
-    # Optional comma-separated numeric user ids whose timelines are also fetched.
-    twitter_timeline_user_ids: str | None = None
-    reddit_client_id: str | None = None
-    reddit_client_secret: str | None = None
-    reddit_user_agent: str | None = None
-    # Optional comma-separated subreddit names to restrict search to.
-    reddit_subreddits: str | None = None
+def check_response(r: httpx.Response, platform: str) -> None:
+    """Raise ConnectorRateLimited on 429, httpx.HTTPStatusError (as YouTube/TikTok do) on other errors."""
+    if r.status_code == 429:
+        try:
+            retry = float(r.headers.get("retry-after", ""))
+        except ValueError:
+            retry = None
+        raise ConnectorRateLimited(platform, retry)
+    r.raise_for_status()
+
+
 
 
 def csv_list(value: str | None) -> list[str]:
