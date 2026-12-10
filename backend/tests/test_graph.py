@@ -28,9 +28,9 @@ def _state(platforms, top_n=3):
 def test_node_order():
     g = _graph({}).get_graph()
     names = {n for n in g.nodes}
-    assert {"fetch", "rank", "extract"} <= names
+    assert {"fetch", "rank", "extract", "patterns"} <= names
     edges = {(e.source, e.target) for e in g.edges}
-    assert {("__start__", "fetch"), ("fetch", "rank"), ("rank", "extract"), ("extract", "__end__")} <= edges
+    assert {("__start__", "fetch"), ("fetch", "rank"), ("rank", "extract"), ("extract", "patterns"), ("patterns", "__end__")} <= edges
 
 
 async def test_end_to_end_top_n_sorted():
@@ -60,3 +60,18 @@ async def test_extraction_failure_not_fatal():
     out = await g.ainvoke(_state(["tiktok"], top_n=2))
     assert len(out["ranked"]) == 2 and len(out["dnas"]) == 1
     assert any(e.startswith("extract") for e in out["errors"])
+
+
+async def test_graph_outputs_patterns():
+    clips = [make_clip("a", shares=10), make_clip("b", shares=90)]
+    g = _graph({"tiktok": FakeConnector("tiktok", clips)})
+    out = await g.ainvoke(_state(["tiktok"], top_n=2))
+    assert out["patterns"], "patterns missing from graph output"
+    top = out["patterns"][0]
+    assert top["count"] == 2 and top["frequency"] == 1.0
+
+
+async def test_graph_patterns_empty_when_no_dnas():
+    g = _graph({"tiktok": FakeConnector("tiktok", fail=True)})
+    out = await g.ainvoke(_state(["tiktok"]))
+    assert out["patterns"] == []
