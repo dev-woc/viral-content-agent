@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     reddit_subreddits: str | None = None
     database_url: str = "sqlite+aiosqlite:///./viral_content.db"
     anthropic_model: str = "claude-sonnet-5-5"
+    cron_secret: str | None = None
     cors_origins: list[str] = ["http://localhost:3000"]
 
 
