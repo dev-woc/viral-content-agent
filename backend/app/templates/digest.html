@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>{{ report.name }}</title></head>
+{% macro label(x) %}{{ x.pattern or x.name or x.tag or x.label or x.key or x }}{% endmacro %}
+<body style="margin:0;padding:0;background:#f4f4f7;font-family:Arial,Helvetica,sans-serif;color:#222;">
+<div style="max-width:720px;margin:0 auto;padding:24px;background:#ffffff;">
+  <h1 style="font-size:22px;margin:0 0 4px 0;">{{ report.name }}</h1>
+  <p style="color:#777;font-size:12px;margin:0 0 20px 0;">{{ report.frequency }} digest &middot; generated {{ p.generated_at }}</p>
+
+  <h2 style="font-size:16px;border-bottom:2px solid #6c47ff;padding-bottom:4px;">Executive summary</h2>
+  <p id="exec-summary" style="font-size:14px;line-height:1.5;">{{ p.exec_summary }}</p>
+
+  <h2 style="font-size:16px;border-bottom:2px solid #6c47ff;padding-bottom:4px;">Top clips</h2>
+  {% if p.top_clips %}
+  <table id="top-clips" style="width:100%;border-collapse:collapse;font-size:13px;">
+    <tr style="background:#f0edff;text-align:left;">
+      <th style="padding:6px;">#</th><th style="padding:6px;">Title</th><th style="padding:6px;">Platform</th>
+      <th style="padding:6px;">Views</th><th style="padding:6px;">Likes</th><th style="padding:6px;">Comments</th><th style="padding:6px;">Score</th>
+    </tr>
+    {% for t in p.top_clips %}
+    <tr style="border-bottom:1px solid #eee;">
+      <td style="padding:6px;">{{ t.rank }}</td>
+      <td style="padding:6px;"><a href="{{ t.clip.url }}" style="color:#4a2fd0;">{{ (t.clip.caption or t.clip.id)[:80] }}</a></td>
+      <td style="padding:6px;">{{ t.clip.platform }}</td>
+      <td style="padding:6px;">{{ "{:,}".format(t.clip.views) }}</td>
+      <td style="padding:6px;">{{ "{:,}".format(t.clip.likes) }}</td>
+      <td style="padding:6px;">{{ "{:,}".format(t.clip.comments) }}</td>
+      <td style="padding:6px;">{{ "%.2f"|format(t.virality_score) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p style="font-size:13px;color:#777;">No clips this period.</p>{% endif %}
+
+  <h2 style="font-size:16px;border-bottom:2px solid #6c47ff;padding-bottom:4px;">ContentDNA breakdown</h2>
+  {% for t in p.top_clips if t.dna %}
+  <div class="dna" style="margin:0 0 12px 0;padding:10px;background:#faf9ff;border:1px solid #e5e0ff;font-size:13px;">
+    <strong>#{{ t.rank }} &mdash; {{ t.clip.author }}</strong>
+    <ul style="margin:6px 0 0 18px;padding:0;line-height:1.5;">
+      <li><b>Hook:</b> {{ t.dna.hook.type }} ({{ t.dna.hook.delivery }}, {{ t.dna.hook.duration_seconds }}s) &ldquo;{{ t.dna.hook.text_verbatim }}&rdquo;</li>
+      <li><b>Format:</b> {{ t.dna.format.type }}, {{ t.dna.format.length_seconds }}s</li>
+      <li><b>Pacing:</b> {{ t.dna.format.pacing }} (cuts: {{ t.dna.format.cut_frequency }}, captions: {{ t.dna.format.caption_style }})</li>
+      <li><b>Emotion:</b> {{ t.dna.emotion.primary }}{% if t.dna.emotion.secondary %} / {{ t.dna.emotion.secondary }}{% endif %} (intensity {{ t.dna.emotion.intensity }}/5)</li>
+      <li><b>Structure:</b> {{ t.dna.structure.act_1_hook }} &rarr; {{ t.dna.structure.act_2_body }} &rarr; {{ t.dna.structure.act_3_close }}{% if t.dna.structure.loop_factor %} (loops){% endif %}</li>
+      <li><b>CTA:</b> {{ t.dna.cta.type }} ({{ t.dna.cta.placement }})</li>
+      <li><b>Replication notes:</b> {{ t.dna.replication_notes }}</li>
+    </ul>
+  </div>
+  {% else %}<p style="font-size:13px;color:#777;">No ContentDNA available.</p>{% endfor %}
+
+  <h2 style="font-size:16px;border-bottom:2px solid #6c47ff;padding-bottom:4px;">Patterns</h2>
+  {% if p.patterns %}
+  <ul id="patterns" style="font-size:13px;line-height:1.5;">
+    {% for x in p.patterns %}<li>{{ label(x) }}{% if x.count is defined %} &mdash; {{ x.count }}{% endif %}</li>{% endfor %}
+  </ul>
+  {% else %}<p style="font-size:13px;color:#777;">No patterns identified.</p>{% endif %}
+
+  <h2 style="font-size:16px;border-bottom:2px solid #6c47ff;padding-bottom:4px;">Pattern changes vs last report</h2>
+  <div id="pattern-delta" style="font-size:13px;line-height:1.5;">
+    {% for key, title in [("new", "New"), ("dropped", "Dropped"), ("rising", "Rising"), ("falling", "Falling")] %}
+    <p style="margin:4px 0;"><b>{{ title }}:</b>
+      {% if p.pattern_delta[key] %}{% for x in p.pattern_delta[key] %}{{ label(x) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}none{% endif %}
+    </p>
+    {% endfor %}
+  </div>
+</div>
+</body>
+</html>
