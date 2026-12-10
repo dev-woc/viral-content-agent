@@ -1,4 +1,4 @@
-export type Platform = "tiktok" | "youtube";
+export type Platform = "tiktok" | "youtube" | "instagram" | "twitter" | "reddit";
 export type Timeframe = "24h" | "7d" | "30d" | "90d";
 
 export interface RawClip {
@@ -61,9 +61,18 @@ export interface SearchRequest {
   top_n?: number;
 }
 
+export interface PatternStat {
+  tag: string;
+  count: number;
+  /** Share of analysed clips (0..1) carrying the tag. Optional; derived from count when absent. */
+  frequency?: number;
+}
+
 export interface SearchResponse {
   results: SearchResult[];
   errors: string[];
+  /** Phase 2: cross-clip pattern aggregation. Absent on older backends. */
+  patterns?: PatternStat[];
 }
 
 export interface SavedItem {
@@ -77,22 +86,36 @@ export interface SavedItem {
   note: string | null;
 }
 
-const BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+export const BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** Error thrown for non-2xx responses. `body` is the parsed JSON body when available. */
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public detail: unknown,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
     let detail = res.statusText;
+    let raw: unknown = undefined;
     try {
       const body = await res.json();
+      raw = body.detail ?? body;
       detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? body);
     } catch {
       /* non-JSON error body */
     }
-    throw new Error(`${res.status}: ${detail}`);
+    throw new ApiError(res.status, raw, `${res.status}: ${detail}`);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
