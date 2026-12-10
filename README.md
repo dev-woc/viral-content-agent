@@ -47,3 +47,20 @@ Other Phase 2 items are tracked in `docs/PRD.md`.
 ## TODO(apify): TikTok fallback
 
 TikTok Research API access needs approval (PRD §12 Q2). Until `TIKTOK_RESEARCH_TOKEN` is set, the TikTok connector falls back to a stub (`ApifyTikTokFallback` in `backend/app/connectors/tiktok.py`) that raises a clear "unavailable" error, which is reported in `errors[]`. **TODO(apify):** implement the fallback using an Apify TikTok scraper actor and `APIFY_TOKEN`.
+
+## Deploy (Vercel + Neon)
+
+The backend deploys to Vercel as a single serverless FastAPI function, with Neon Postgres as the database.
+
+1. Create a Neon database and copy its connection string (`postgres://...?sslmode=require`). The app rewrites it for asyncpg automatically.
+2. Import the repo in Vercel and set the project **Root Directory** to `backend/`.
+3. Set these environment variables:
+   - `DATABASE_URL`: the Neon connection string
+   - `CRON_SECRET`: a long random string; Vercel Cron sends it as `Authorization: Bearer <secret>`
+   - `CORS_ORIGINS`: a JSON list, e.g. `["https://viral-content-agent-devwocs-projects.vercel.app"]`
+   - `ANTHROPIC_API_KEY`
+   - `YOUTUBE_API_KEY`
+   - `TIKTOK_RESEARCH_TOKEN` (optional)
+4. Deploy. Tables are created lazily on first database use.
+
+The in-process APScheduler is disabled on Vercel (unless `SCHEDULER_ENABLED` is set explicitly). Scheduled reports instead run from a Vercel Cron job that calls `GET /api/cron/run-due-reports` once a day (`0 6 * * *`, the most frequent schedule the Hobby plan allows), so reports are generated daily at that time.

@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import app.connectors.tiktok  # noqa: F401  (registers connector)
 import app.connectors.youtube  # noqa: F401  (registers connector)
 import app.models.report  # noqa: F401  (registers report tables on Base)
+from app.api.cron import router as cron_router
 from app.api.exports import router as exports_router
 from app.api.reports import router as reports_router
 from app.api.routes import router
@@ -28,6 +29,7 @@ def create_app(settings: Settings | None = None, graph: Any | None = None) -> Fa
 
     app = FastAPI(title="Viral Content Agent", lifespan=lifespan)
     app.state.db = Database(settings.database_url)
+    app.state.settings = settings
     app.state.graph = graph  # built lazily on first search when None
     app.add_middleware(
         CORSMiddleware,
@@ -43,6 +45,7 @@ def create_app(settings: Settings | None = None, graph: Any | None = None) -> Fa
     app.include_router(exports_router)  # before `router` so /api/library/pdf is matched first
     app.include_router(router)
     app.include_router(reports_router)
+    app.include_router(cron_router)
     return app
 
 

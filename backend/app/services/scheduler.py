@@ -10,7 +10,10 @@ TICK_SECONDS = 60
 
 
 def scheduler_enabled() -> bool:
-    return os.environ.get("SCHEDULER_ENABLED", "true").strip().lower() not in {"0", "false", "no", "off"}
+    explicit = os.environ.get("SCHEDULER_ENABLED")
+    if explicit is None and os.environ.get("VERCEL"):
+        return False
+    return (explicit if explicit is not None else "true").strip().lower() not in {"0", "false", "no", "off"}
 
 
 def start_scheduler(db):

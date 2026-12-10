@@ -1,10 +1,13 @@
+import asyncio
 import json
 import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import DateTime, Float, String, Text, UniqueConstraint, select
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.pool import NullPool
 
 
 class Base(DeclarativeBase):
@@ -40,14 +43,52 @@ class SavedClip(Base):
         }
 
 
+def normalize_database_url(url: str) -> tuple[str, dict]:
+    """Return (sqlalchemy async url, connect_args). Maps Postgres URLs (e.g. Neon) to asyncpg."""
+    parsed = make_url(url)
+    if parsed.get_backend_name() not in {"postgres", "postgresql"}:
+        return url, {}
+    query = dict(parsed.query)
+    sslmode = query.pop("sslmode", None)
+    query.pop("channel_binding", None)
+    parsed = parsed.set(drivername="postgresql+asyncpg", query=query)
+    connect_args = {"ssl": "require"} if sslmode is not None else {}
+    return parsed.render_as_string(hide_password=False), connect_args
+
+
 class Database:
     def __init__(self, url: str):
-        self.engine = create_async_engine(url)
-        self.sessionmaker = async_sessionmaker(self.engine, expire_on_commit=False)
+        url, connect_args = normalize_database_url(url)
+        kwargs: dict = {}
+        if connect_args:
+            kwargs["connect_args"] = connect_args
+        if make_url(url).get_backend_name() == "postgresql":
+            kwargs["poolclass"] = NullPool
+        self.engine = create_async_engine(url, **kwargs)
+        self._ready = False
+        self._lock: asyncio.Lock | None = None
+        db = self
+
+        class _LazySession(AsyncSession):
+            async def __aenter__(self):
+                await db.ensure_init()
+                return await super().__aenter__()
+
+        self.sessionmaker = async_sessionmaker(self.engine, class_=_LazySession, expire_on_commit=False)
 
     async def init(self) -> None:
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+        self._ready = True
+
+    async def ensure_init(self) -> None:
+        if self._ready:
+            return
+        if self._lock is None:
+            self._lock = asyncio.Lock()
+        async with self._lock:
+            if not self._ready:
+                await self.init()
 
     async def close(self) -> None:
         await self.engine.dispose()
