@@ -88,17 +88,17 @@ export default function LibraryView({
 
       {data && (
         <>
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{data.total} saved clip(s)</span>
             {selected.length > 0 ? (
               <a
                 href={libraryPdfUrl(selected)}
-                className="rounded bg-blue-700 px-3 py-1 text-white"
+                className="inline-flex min-h-[44px] items-center rounded bg-blue-700 px-3 py-1 text-white"
               >
                 Export PDF ({selected.length})
               </a>
             ) : (
-              <button disabled className="rounded bg-blue-700 px-3 py-1 text-white opacity-50">
+              <button disabled className="inline-flex min-h-[44px] items-center rounded bg-blue-700 px-3 py-1 text-white opacity-50">
                 Export PDF
               </button>
             )}
@@ -106,8 +106,8 @@ export default function LibraryView({
           {data.items.length === 0 && <p className="text-sm text-gray-600">Nothing matches.</p>}
           {data.items.map((it) => (
             <div key={it.id} className="rounded-lg border bg-white p-4">
-              <div className="flex items-start justify-between gap-4">
-                <label className="flex items-start gap-2">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                <label className="flex min-w-0 items-start gap-2">
                   <input
                     type="checkbox"
                     aria-label={`Select ${it.clip.caption || it.clip.url}`}
@@ -115,7 +115,7 @@ export default function LibraryView({
                     onChange={() => setSelected((s) => toggleTag(s, it.id))}
                     className="mt-1"
                   />
-                  <span>
+                  <span className="min-w-0 break-words">
                     <a
                       href={it.clip.url}
                       target="_blank"
@@ -129,11 +129,14 @@ export default function LibraryView({
                     </span>
                   </span>
                 </label>
-                <div className="flex gap-3 text-sm">
-                  <a href={libraryItemPdfUrl(it.id)} className="text-blue-700 hover:underline">
+                <div className="flex shrink-0 gap-1 text-sm">
+                  <a href={libraryItemPdfUrl(it.id)} className="inline-flex min-h-[44px] items-center px-2 text-blue-700 hover:underline">
                     PDF
                   </a>
-                  <button onClick={() => remove(it.id)} className="text-red-700 hover:underline">
+                  <button
+                    onClick={() => remove(it.id)}
+                    className="inline-flex min-h-[44px] items-center px-2 text-red-700 hover:underline"
+                  >
                     Remove
                   </button>
                 </div>
@@ -145,7 +148,7 @@ export default function LibraryView({
             <button
               disabled={page <= 1}
               onClick={() => update({ page: page - 1 }, true)}
-              className="rounded border px-3 py-1 disabled:opacity-50"
+              className="min-h-[44px] rounded border px-4 disabled:opacity-50"
             >
               Previous
             </button>
@@ -155,7 +158,7 @@ export default function LibraryView({
             <button
               disabled={page >= totalPages}
               onClick={() => update({ page: page + 1 }, true)}
-              className="rounded border px-3 py-1 disabled:opacity-50"
+              className="min-h-[44px] rounded border px-4 disabled:opacity-50"
             >
               Next
             </button>

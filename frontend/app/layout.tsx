@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import NavLinks from "@/components/NavLinks";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,17 +12,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen bg-gray-50 text-gray-900">
         <header className="border-b bg-white">
-          <nav className="mx-auto flex max-w-4xl items-center gap-6 px-4 py-3">
-            <span className="font-semibold">Viral Content Agent</span>
-            <Link href="/" className="text-sm text-blue-700 hover:underline">
-              Search
-            </Link>
-            <Link href="/reports" className="text-sm text-blue-700 hover:underline">
-              Reports
-            </Link>
-            <Link href="/library" className="text-sm text-blue-700 hover:underline">
-              Library
-            </Link>
+          <nav
+            aria-label="Main"
+            className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:gap-6"
+          >
+            <span className="whitespace-nowrap font-semibold">
+              <span className="sm:hidden">VCA</span>
+              <span className="hidden sm:inline">Viral Content Agent</span>
+            </span>
+            <NavLinks />
           </nav>
         </header>
         <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>

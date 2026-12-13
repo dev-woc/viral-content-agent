@@ -64,11 +64,11 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Scheduled reports</h1>
         <button
           onClick={() => setShowForm((s) => !s)}
-          className="rounded bg-blue-700 px-3 py-1 text-sm text-white"
+          className="inline-flex min-h-[44px] items-center rounded bg-blue-700 px-3 text-sm text-white"
         >
           {showForm ? "Cancel" : "New report"}
         </button>
@@ -98,7 +98,7 @@ export default function ReportsPage() {
           {reports.map((r) => (
             <li key={r.id} className="rounded-lg border bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0 break-words">
                   <Link href={`/reports/${r.id}`} className="font-medium text-blue-700 hover:underline">
                     {r.name}
                   </Link>
@@ -111,21 +111,24 @@ export default function ReportsPage() {
                     <div>Recipients: {r.delivery.email.length ? r.delivery.email.join(", ") : "—"}</div>
                   </dl>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 text-sm">
+                <div className="flex flex-wrap items-center gap-1 text-sm">
                   <button
                     disabled={busy === r.id}
                     onClick={() => runNow(r)}
-                    className="text-blue-700 hover:underline disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center px-2 text-blue-700 hover:underline disabled:opacity-50"
                   >
                     {busy === r.id ? "Working…" : "Run now"}
                   </button>
-                  <Link href={`/reports/${r.id}`} className="text-blue-700 hover:underline">
+                  <Link
+                    href={`/reports/${r.id}`}
+                    className="inline-flex min-h-[44px] items-center px-2 text-blue-700 hover:underline"
+                  >
                     View latest
                   </Link>
                   <button
                     disabled={busy === r.id}
                     onClick={() => remove(r)}
-                    className="text-red-700 hover:underline disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center px-2 text-red-700 hover:underline disabled:opacity-50"
                   >
                     Delete
                   </button>

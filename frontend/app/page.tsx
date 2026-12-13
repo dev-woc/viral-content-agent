@@ -49,6 +49,13 @@ export default function Home() {
 
   return (
     <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold">Find viral content ideas</h1>
+        <p className="text-sm text-gray-600">
+          Search TikTok, YouTube and more for top-performing short-form clips and see the ContentDNA patterns
+          behind them.
+        </p>
+      </div>
       <SearchForm onSubmit={run} loading={loading} />
       <p role="status" aria-live="polite" className="text-sm text-gray-600">
         {loading ? LOADING_TEXT : ""}
