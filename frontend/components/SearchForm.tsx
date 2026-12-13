@@ -3,11 +3,25 @@
 import { useState } from "react";
 import type { Platform, SearchRequest, Timeframe } from "@/lib/api";
 
-const PLATFORMS: { value: Platform; label: string }[] = [
-  { value: "tiktok", label: "TikTok" },
-  { value: "youtube", label: "YouTube Shorts" },
+export interface PlatformOption {
+  value: Platform;
+  label: string;
+  /** Whether the platform can currently be searched. Unavailable platforms render disabled. */
+  available: boolean;
+  /** Optional short note shown next to the label (e.g. "coming soon"). */
+  note?: string;
+}
+
+export const PLATFORMS: PlatformOption[] = [
+  { value: "tiktok", label: "TikTok", available: false, note: "coming soon" },
+  { value: "youtube", label: "YouTube Shorts", available: true },
 ];
+
+/** Platform values that can currently be searched. */
+export const AVAILABLE_PLATFORMS: Platform[] = PLATFORMS.filter((p) => p.available).map((p) => p.value);
+
 const TIMEFRAMES: Timeframe[] = ["24h", "7d", "30d", "90d"];
+const PLATFORM_HINT_ID = "platforms-hint";
 
 export default function SearchForm({
   onSubmit,
@@ -17,13 +31,18 @@ export default function SearchForm({
   loading: boolean;
 }) {
   const [query, setQuery] = useState("");
-  const [platforms, setPlatforms] = useState<Platform[]>(["tiktok", "youtube"]);
+  const [platforms, setPlatforms] = useState<Platform[]>(() => [...AVAILABLE_PLATFORMS]);
   const [timeframe, setTimeframe] = useState<Timeframe>("7d");
 
   const toggle = (p: Platform) =>
-    setPlatforms((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
+    setPlatforms((cur) => {
+      if (cur.includes(p)) return cur.filter((x) => x !== p);
+      if (!AVAILABLE_PLATFORMS.includes(p)) return cur;
+      return [...cur, p];
+    });
 
-  const canSubmit = !loading && query.trim().length > 0 && platforms.length > 0;
+  const noPlatforms = platforms.length === 0;
+  const canSubmit = !loading && query.trim().length > 0 && !noPlatforms;
 
   return (
     <form
@@ -45,20 +64,31 @@ export default function SearchForm({
           className="w-full rounded border px-3 py-2"
         />
       </div>
-      <fieldset>
+      <fieldset aria-describedby={noPlatforms ? PLATFORM_HINT_ID : undefined}>
         <legend className="mb-1 text-sm font-medium">Platforms</legend>
         <div className="flex gap-4">
           {PLATFORMS.map((p) => (
-            <label key={p.value} className="flex items-center gap-2 text-sm">
+            <label
+              key={p.value}
+              className={`flex items-center gap-2 text-sm ${p.available ? "" : "text-gray-500"}`}
+            >
               <input
                 type="checkbox"
-                checked={platforms.includes(p.value)}
+                checked={p.available && platforms.includes(p.value)}
+                disabled={!p.available}
                 onChange={() => toggle(p.value)}
               />
               {p.label}
+              {p.note && " "}
+              {p.note && <span className="text-xs text-gray-500">({p.note})</span>}
             </label>
           ))}
         </div>
+        {noPlatforms && (
+          <p id={PLATFORM_HINT_ID} className="mt-1 text-sm text-red-700">
+            Select at least one platform
+          </p>
+        )}
       </fieldset>
       <div>
         <label htmlFor="timeframe" className="mb-1 block text-sm font-medium">

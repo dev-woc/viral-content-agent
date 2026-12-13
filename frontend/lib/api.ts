@@ -123,8 +123,50 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-export function search(body: SearchRequest): Promise<SearchResponse> {
-  return request<SearchResponse>("/api/search", { method: "POST", body: JSON.stringify(body) });
+const DEFAULT_SEARCH_TIMEOUT_MS = 90_000;
+const envSearchTimeout = Number(process.env.NEXT_PUBLIC_SEARCH_TIMEOUT_MS);
+
+/** Client-side timeout for /api/search (ms). Override with NEXT_PUBLIC_SEARCH_TIMEOUT_MS. */
+export const SEARCH_TIMEOUT_MS =
+  Number.isFinite(envSearchTimeout) && envSearchTimeout > 0 ? envSearchTimeout : DEFAULT_SEARCH_TIMEOUT_MS;
+
+/** Thrown by `search()` when the request is aborted because it exceeded its timeout. */
+export class SearchTimeoutError extends Error {
+  constructor(message = "Search took too long. Please try again.") {
+    super(message);
+    this.name = "SearchTimeoutError";
+  }
+}
+
+export async function search(
+  body: SearchRequest,
+  opts?: { timeoutMs?: number; signal?: AbortSignal },
+): Promise<SearchResponse> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, opts?.timeoutMs ?? SEARCH_TIMEOUT_MS);
+  const external = opts?.signal;
+  const onExternalAbort = () => controller.abort();
+  if (external) {
+    if (external.aborted) controller.abort();
+    else external.addEventListener("abort", onExternalAbort, { once: true });
+  }
+  try {
+    return await request<SearchResponse>("/api/search", {
+      method: "POST",
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    if (timedOut) throw new SearchTimeoutError("Search took too long. Please try again.");
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    external?.removeEventListener("abort", onExternalAbort);
+  }
 }
 
 export function saveToLibrary(result: SearchResult, note?: string): Promise<SavedItem> {

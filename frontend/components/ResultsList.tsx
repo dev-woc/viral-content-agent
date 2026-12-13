@@ -3,9 +3,22 @@
 import { saveToLibrary, type SearchResult } from "@/lib/api";
 import ContentDNACard from "./ContentDNACard";
 
-export default function ResultsList({ results }: { results: SearchResult[] }) {
+export default function ResultsList({
+  results,
+  query,
+  timeframe,
+}: {
+  results: SearchResult[];
+  query?: string;
+  timeframe?: string;
+}) {
   if (results.length === 0) {
-    return <p className="text-sm text-gray-600">No results.</p>;
+    const scope = query && timeframe ? ` for "${query}" in ${timeframe}` : "";
+    return (
+      <p className="text-sm text-gray-600">
+        {`No viral clips found${scope}. Try a broader keyword or longer timeframe.`}
+      </p>
+    );
   }
   return (
     <ol className="space-y-4">
