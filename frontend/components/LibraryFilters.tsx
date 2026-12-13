@@ -57,9 +57,9 @@ export default function LibraryFilters({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search captions, notes, tags…"
-          className="flex-1 rounded border px-3 py-2"
+          className="min-w-0 flex-1 rounded border px-3 py-2"
         />
-        <button type="submit" className="rounded bg-blue-700 px-4 py-2 text-white">
+        <button type="submit" className="min-h-[44px] shrink-0 rounded bg-blue-700 px-4 py-2 text-white">
           Search
         </button>
       </form>
@@ -73,7 +73,7 @@ export default function LibraryFilters({
             id="lib-platform"
             value={query.platform ?? ""}
             onChange={(e) => onChange({ platform: e.target.value as Platform5 | "" })}
-            className="rounded border px-2 py-1 text-sm"
+            className="min-h-[40px] rounded border px-2 py-1 text-sm"
           >
             <option value="">All</option>
             {ALL_PLATFORMS.map((p) => (
@@ -97,7 +97,7 @@ export default function LibraryFilters({
               const n = Math.min(100, Math.max(0, Number(e.target.value) || 0));
               onChange({ minScore: n / 100 });
             }}
-            className="w-20 rounded border px-2 py-1 text-sm"
+            className="min-h-[40px] w-20 rounded border px-2 py-1 text-sm"
           />
         </div>
       </div>
@@ -114,7 +114,7 @@ export default function LibraryFilters({
                   aria-label={`Filter ${f.name}`}
                   value={current}
                   onChange={(e) => setDnaFilter(f.name, e.target.value)}
-                  className="rounded border px-2 py-1 text-sm font-normal"
+                  className="min-h-[40px] rounded border px-2 py-1 text-sm font-normal"
                 >
                   <option value="">Any</option>
                   {/* keep a value that came from the URL selectable even if it has no facet */}
@@ -141,7 +141,7 @@ export default function LibraryFilters({
               setField(e.target.value);
               setValue("");
             }}
-            className="rounded border px-2 py-1 text-sm"
+            className="min-h-[40px] rounded border px-2 py-1 text-sm"
           >
             <option value="">Field…</option>
             {fields.map((f) => (
@@ -163,7 +163,7 @@ export default function LibraryFilters({
               }
             }}
             placeholder="value"
-            className="rounded border px-2 py-1 text-sm"
+            className="min-h-[40px] min-w-0 rounded border px-2 py-1 text-sm"
           />
           <datalist id="dna-facets">
             {facets.map((f) => (
@@ -176,7 +176,7 @@ export default function LibraryFilters({
             type="button"
             onClick={addDna}
             disabled={!field || !value.trim()}
-            className="rounded border px-3 py-1 text-sm disabled:opacity-50"
+            className="min-h-[40px] rounded border px-3 py-1 text-sm disabled:opacity-50"
           >
             Add filter
           </button>
@@ -202,7 +202,12 @@ export default function LibraryFilters({
               className="flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800"
             >
               dna.{name}={v}
-              <button type="button" aria-label={`Remove dna.${name}`} onClick={() => removeDna(name)}>
+              <button
+                type="button"
+                aria-label={`Remove dna.${name}`}
+                onClick={() => removeDna(name)}
+                className="-my-2 inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-blue-200"
+              >
                 ×
               </button>
             </span>

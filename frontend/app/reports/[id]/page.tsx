@@ -53,15 +53,18 @@ export default function ReportDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Link href="/reports" className="text-sm text-blue-700 hover:underline">
+      <Link
+        href="/reports"
+        className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm text-blue-700 hover:underline"
+      >
         ← All reports
       </Link>
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{report?.name ?? "Report"}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="min-w-0 break-words text-xl font-semibold">{report?.name ?? "Report"}</h1>
         <button
           onClick={runNow}
           disabled={running}
-          className="rounded border px-3 py-1 text-sm text-blue-700 disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center rounded border px-3 text-sm text-blue-700 disabled:opacity-50"
         >
           {running ? "Running…" : "Run now"}
         </button>
