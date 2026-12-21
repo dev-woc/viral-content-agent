@@ -2,20 +2,13 @@
 
 import { useState } from "react";
 import type { Platform, SearchRequest, Timeframe } from "@/lib/api";
+import { PLATFORM_OPTIONS, type PlatformOption } from "@/lib/platforms";
 
-export interface PlatformOption {
-  value: Platform;
-  label: string;
-  /** Whether the platform can currently be searched. Unavailable platforms render disabled. */
-  available: boolean;
-  /** Optional short note shown next to the label (e.g. "coming soon"). */
-  note?: string;
-}
+export type { PlatformOption };
 
-export const PLATFORMS: PlatformOption[] = [
-  { value: "tiktok", label: "TikTok", available: false, note: "coming soon" },
-  { value: "youtube", label: "YouTube Shorts", available: true },
-];
+export const PLATFORMS: PlatformOption[] = PLATFORM_OPTIONS.filter(
+  (p) => p.value === "tiktok" || p.value === "youtube",
+);
 
 /** Platform values that can currently be searched. */
 export const AVAILABLE_PLATFORMS: Platform[] = PLATFORMS.filter((p) => p.available).map((p) => p.value);
