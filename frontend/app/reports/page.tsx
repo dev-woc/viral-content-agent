@@ -8,10 +8,9 @@ import {
   deleteReport,
   listReports,
   runReportNow,
+  userMessage as errMsg,
   type ReportConfig,
 } from "@/lib/api/phase2";
-
-const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function ReportsPage() {
   const [reports, setReports] = useState<ReportConfig[] | null>(null);

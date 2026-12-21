@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ContentDNA } from "@/lib/api";
+import { userMessage, type ContentDNA } from "@/lib/api";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -32,7 +32,7 @@ export default function ContentDNACard({
       await onSave();
       setState("saved");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(userMessage(e));
       setState("error");
     }
   };

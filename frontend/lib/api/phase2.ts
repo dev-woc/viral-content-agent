@@ -10,9 +10,10 @@ import {
   type PatternStat,
   type RawClip,
   type SearchResult,
+  userMessage,
 } from "@/lib/api";
 
-export { ApiError };
+export { ApiError, userMessage };
 export type { PatternStat };
 
 export type Platform5 = "tiktok" | "instagram" | "youtube" | "twitter" | "reddit";

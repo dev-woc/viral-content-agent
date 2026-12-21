@@ -6,13 +6,22 @@ import { useEffect, useState } from "react";
 import ContentDNACard from "@/components/ContentDNACard";
 import PatternDeltaPanel from "@/components/PatternDeltaPanel";
 import PatternPanel from "@/components/PatternPanel";
-import { getLatestReportRun, getReport, runReportNow, type ReportConfig, type ReportRun } from "@/lib/api/phase2";
+import {
+  ApiError,
+  getLatestReportRun,
+  getReport,
+  runReportNow,
+  userMessage,
+  type ReportConfig,
+  type ReportRun,
+} from "@/lib/api/phase2";
 
 export default function ReportDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [report, setReport] = useState<ReportConfig | null>(null);
   const [run, setRun] = useState<ReportRun | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [running, setRunning] = useState(false);
@@ -23,7 +32,7 @@ export default function ReportDetailPage() {
     try {
       setRun(await runReportNow(id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(userMessage(e));
     } finally {
       setRunning(false);
     }
@@ -32,14 +41,31 @@ export default function ReportDetailPage() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      let r: ReportConfig;
       try {
-        const [r, l] = await Promise.all([getReport(id), getLatestReportRun(id)]);
-        if (!cancelled) {
-          setReport(r);
-          setRun(l);
-        }
+        r = await getReport(id);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) {
+          if (e instanceof ApiError && e.status === 404) {
+            setNotFound(true);
+          } else {
+            setError(userMessage(e));
+          }
+          setLoading(false);
+        }
+        return;
+      }
+      if (cancelled) return;
+      setReport(r);
+      try {
+        const l = await getLatestReportRun(id);
+        if (!cancelled) setRun(l);
+      } catch (e) {
+        if (!cancelled) {
+          if (!(e instanceof ApiError && e.status === 404)) {
+            setError(userMessage(e));
+          }
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -51,6 +77,26 @@ export default function ReportDetailPage() {
 
   const payload = run?.payload ?? null;
 
+  if (notFound) {
+    return (
+      <div className="space-y-4">
+        <Link
+          href="/reports"
+          className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm text-blue-700 hover:underline"
+        >
+          ← All reports
+        </Link>
+        <h1 className="min-w-0 break-words text-xl font-semibold">Report not found</h1>
+        <p className="text-sm text-gray-600">
+          This report doesn&apos;t exist or was deleted.{" "}
+          <Link href="/reports" className="text-blue-700 hover:underline">
+            Back to all reports
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <Link
@@ -61,13 +107,15 @@ export default function ReportDetailPage() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="min-w-0 break-words text-xl font-semibold">{report?.name ?? "Report"}</h1>
-        <button
-          onClick={runNow}
-          disabled={running}
-          className="inline-flex min-h-[44px] items-center rounded border px-3 text-sm text-blue-700 disabled:opacity-50"
-        >
-          {running ? "Running…" : "Run now"}
-        </button>
+        {report && (
+          <button
+            onClick={runNow}
+            disabled={running}
+            className="inline-flex min-h-[44px] items-center rounded border px-3 text-sm text-blue-700 disabled:opacity-50"
+          >
+            {running ? "Running…" : "Run now"}
+          </button>
+        )}
       </div>
       {loading && <p className="text-sm text-gray-600">Loading…</p>}
       {error && (
@@ -75,7 +123,7 @@ export default function ReportDetailPage() {
           {error}
         </div>
       )}
-      {!loading && !error && !run && <p className="text-sm text-gray-600">This report has not run yet.</p>}
+      {!loading && report && !error && !run && <p className="text-sm text-gray-600">This report has not run yet.</p>}
       {run && run.status === "error" && (
         <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
           Latest run failed{run.error ? `: ${run.error}` : "."}
