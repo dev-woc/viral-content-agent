@@ -68,7 +68,6 @@ describe("ReportForm", () => {
     render(<ReportForm onSubmit={onSubmit} />);
     await fillValid(user);
     await user.type(screen.getByLabelText("Delivery emails"), "me@example.com{Enter}");
-    await user.click(screen.getByRole("checkbox", { name: "Reddit" }));
     await user.selectOptions(screen.getByLabelText("Frequency"), "daily");
     await user.click(screen.getByRole("button", { name: "Create report" }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
@@ -77,7 +76,7 @@ describe("ReportForm", () => {
       niche: "fitness",
       keywords: ["gym"],
       accounts: ["@coach"],
-      platforms: ["tiktok", "instagram", "youtube", "twitter"],
+      platforms: ["youtube"],
       frequency: "daily",
       delivery: { email: ["me@example.com"] },
     });

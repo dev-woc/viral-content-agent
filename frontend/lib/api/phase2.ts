@@ -11,18 +11,17 @@ import {
   type RawClip,
   type SearchResult,
 } from "@/lib/api";
+import { PLATFORM_OPTIONS } from "@/lib/platforms";
 
 export { ApiError };
 export type { PatternStat };
 
 export type Platform5 = "tiktok" | "instagram" | "youtube" | "twitter" | "reddit";
-export const ALL_PLATFORMS: { value: Platform5; label: string }[] = [
-  { value: "tiktok", label: "TikTok" },
-  { value: "instagram", label: "Instagram Reels" },
-  { value: "youtube", label: "YouTube Shorts" },
-  { value: "twitter", label: "Twitter / X" },
-  { value: "reddit", label: "Reddit" },
-];
+/** Availability lives in `@/lib/platforms` (PLATFORM_OPTIONS); this keeps the old label-only shape. */
+export const ALL_PLATFORMS: { value: Platform5; label: string }[] = PLATFORM_OPTIONS.map(({ value, label }) => ({
+  value,
+  label,
+}));
 
 export type Frequency = "daily" | "weekly" | "monthly";
 export const FREQUENCIES: Frequency[] = ["daily", "weekly", "monthly"];

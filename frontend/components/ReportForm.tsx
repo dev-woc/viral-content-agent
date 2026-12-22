@@ -3,7 +3,6 @@
 import { useState } from "react";
 import TagInput from "@/components/TagInput";
 import {
-  ALL_PLATFORMS,
   FREQUENCIES,
   parseValidationError,
   type FieldErrors,
@@ -11,6 +10,7 @@ import {
   type Platform5,
   type ReportCreate,
 } from "@/lib/api/phase2";
+import { AVAILABLE_PLATFORM_VALUES, PLATFORM_OPTIONS } from "@/lib/platforms";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const isEmail = (v: string) => EMAIL_RE.test(v);
@@ -33,7 +33,7 @@ const INITIAL: ReportCreate = {
   niche: "",
   keywords: [],
   accounts: [],
-  platforms: ["tiktok", "instagram", "youtube", "twitter", "reddit"],
+  platforms: [...AVAILABLE_PLATFORM_VALUES],
   frequency: "weekly",
   delivery: { email: [] },
 };
@@ -53,7 +53,11 @@ export default function ReportForm({
     setV((cur) => ({ ...cur, [k]: val }));
 
   const togglePlatform = (p: Platform5) =>
-    set("platforms", v.platforms.includes(p) ? v.platforms.filter((x) => x !== p) : [...v.platforms, p]);
+    setV((cur) => {
+      if (cur.platforms.includes(p)) return { ...cur, platforms: cur.platforms.filter((x) => x !== p) };
+      if (!AVAILABLE_PLATFORM_VALUES.includes(p)) return cur;
+      return { ...cur, platforms: [...cur.platforms, p] };
+    });
 
   const fieldError = (k: string) => errors[k] ?? server?.[k]?.join("; ") ?? null;
 
@@ -127,14 +131,20 @@ export default function ReportForm({
       <fieldset>
         <legend className="mb-1 text-sm font-medium">Platforms</legend>
         <div className="flex flex-wrap gap-4">
-          {ALL_PLATFORMS.map((p) => (
-            <label key={p.value} className="flex items-center gap-2 text-sm">
+          {PLATFORM_OPTIONS.map((p) => (
+            <label
+              key={p.value}
+              className={`flex items-center gap-2 text-sm ${p.available ? "" : "text-gray-500"}`}
+            >
               <input
                 type="checkbox"
-                checked={v.platforms.includes(p.value)}
+                checked={p.available && v.platforms.includes(p.value)}
+                disabled={!p.available}
                 onChange={() => togglePlatform(p.value)}
               />
               {p.label}
+              {p.note && " "}
+              {p.note && <span className="text-xs text-gray-500">({p.note})</span>}
             </label>
           ))}
         </div>
