@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { userMessage } from "@/lib/api";
 import { defaultFilename, exportUrl, fetchPdf, saveBlob, type ExportTarget } from "@/lib/api/exports";
 
 export default function ExportButton({
@@ -23,7 +24,7 @@ export default function ExportButton({
     try {
       saveBlob(await fetchPdf(exportUrl(target)), filename ?? defaultFilename(target));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Export failed.");
+      setError(e instanceof Error ? userMessage(e) : "Export failed.");
     } finally {
       setLoading(false);
     }

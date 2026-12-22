@@ -5,6 +5,7 @@ import TagInput from "@/components/TagInput";
 import {
   FREQUENCIES,
   parseValidationError,
+  userMessage,
   type FieldErrors,
   type Frequency,
   type Platform5,
@@ -75,7 +76,7 @@ export default function ReportForm({
     } catch (err) {
       const fe = parseValidationError(err);
       if (fe) setServer(fe);
-      else setFatal(err instanceof Error ? err.message : String(err));
+      else setFatal(userMessage(err));
     } finally {
       setLoading(false);
     }

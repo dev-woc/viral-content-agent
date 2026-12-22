@@ -102,6 +102,30 @@ export class ApiError extends Error {
   }
 }
 
+/** User-facing message for an error caught from the API client. */
+export function userMessage(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.status === 404) return "Not found";
+    if (e.status === 422) {
+      if (Array.isArray(e.detail)) {
+        return (e.detail as { msg?: string }[]).map((d) => d.msg).join("; ");
+      }
+      if (typeof e.detail === "string") return e.detail;
+      return "Some of the information you entered isn't valid.";
+    }
+    if (e.status >= 500) return "The server had a problem. Please try again.";
+    if (typeof e.detail === "string" && e.detail && !/^\d{3}:/.test(e.detail) && !/^[{[]/.test(e.detail)) {
+      return e.detail;
+    }
+    return "Something went wrong. Please try again.";
+  }
+  if (e instanceof TypeError || (e instanceof Error && e.name === "TypeError")) {
+    return "Can't reach the server. Check your connection and try again.";
+  }
+  if (e instanceof Error) return e.message;
+  return "Something went wrong. Please try again.";
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,

@@ -11,6 +11,7 @@ import {
   libraryItemPdfUrl,
   libraryPdfUrl,
   searchLibrary,
+  userMessage,
   type LibraryField,
   type LibraryPage,
   type LibraryQuery,
@@ -62,7 +63,7 @@ export default function LibraryView({
     setData(null);
     searchLibrary({ ...query, pageSize: PAGE_SIZE })
       .then((d) => !cancelled && setData(d))
-      .catch((e) => !cancelled && setError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => !cancelled && setError(userMessage(e)));
     return () => {
       cancelled = true;
     };
@@ -77,7 +78,7 @@ export default function LibraryView({
       setData((d) => (d ? { ...d, items: d.items.filter((i) => i.id !== id), total: d.total - 1 } : d));
       setSelected((s) => s.filter((x) => x !== id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(userMessage(e));
     }
   };
 

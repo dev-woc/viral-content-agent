@@ -160,7 +160,9 @@ describe("LibraryView", () => {
         : new Response(JSON.stringify({ detail: "kaput" }), { status: 500 }),
     );
     render(<LibraryView search="" onNavigate={vi.fn()} />);
-    expect((await screen.findByRole("alert")).textContent).toContain("kaput");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The server had a problem. Please try again.");
+    expect(alert.textContent).not.toContain("kaput");
   });
 
   it("renders a select per facet field and writes the choice to the URL", async () => {
